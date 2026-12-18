@@ -11,11 +11,10 @@ A low-cost mini project from **KPR Institute of Engineering and Technology (KPRI
 ## Preview
 
 ### OLED Display & Prototype Setup
-![Footstep Generator Prototype](image%202.JPEG)
+![Footstep Generator Prototype](<image 2.jpeg>)
 
 ### Overhead Breadboard Layout
-![Overhead Prototype View](<project image 1.JPEG>)
-
+![Overhead Prototype View](<project image 1.jpeg>)
 ---
 
 ## Table of Contents
