@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Foot Steps & Motion Light Switch</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --steps: #10b981;
+      --light-on: #facc15;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .dashboard {
+      width: 100%;
+      max-width: 780px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar h1 {
+      font-size: 1.2rem;
+      font-weight: 600;
+    }
+
+    .status-pill {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #064e3b;
+      color: #34d399;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    .card-title {
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
+    }
+
+    .metric {
+      font-size: 2.6rem;
+      font-weight: 700;
+      color: var(--steps);
+    }
+
+    .subtext {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .light-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin-top: 4px;
+    }
+
+    .led-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #475569;
+    }
+
+    .led-dot.active {
+      background: var(--light-on);
+      box-shadow: 0 0 10px var(--light-on);
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    button {
+      flex: 1;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button.active {
+      background: #2563eb;
+      border-color: #3b82f6;
+    }
+
+    canvas {
+      width: 100%;
+      height: 170px;
+      background: var(--bg);
+      border-radius: 8px;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <main class="dashboard">
+    <header class="topbar">
+      <h1>Foot Steps &amp; Motion Light Switch</h1>
+      <span class="status-pill" id="connStatus">LIVE</span>
+    </header>
+
+    <section class="cards">
+      <div class="card">
+        <div class="card-title">Total Foot Steps</div>
+        <div class="metric" id="stepsCount">0</div>
+        <div class="subtext" id="motionText">No motion detected</div>
+        <div class="btn-group">
+          <button onclick="resetSteps()">Reset Steps</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Light Switch</div>
+        <div class="light-row">
+          <span class="led-dot" id="lightDot"></span>
+          <span id="lightState">OFF</span>
+        </div>
+        <div class="btn-group">
+          <button id="btnAuto" class="active" onclick="setSwitch('auto')">Auto (Motion)</button>
+          <button id="btnOn" onclick="setSwitch('on')">ON</button>
+          <button id="btnOff" onclick="setSwitch('off')">OFF</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-title">Foot Steps Activity</div>
+      <canvas id="stepsChart" width="720" height="170"></canvas>
+    </section>
+  </main>
+
+  <script>
+    const stepHistory = Array(40).fill(0);
+    const canvas = document.getElementById("stepsChart");
+    const ctx = canvas.getContext("2d");
+
+    function renderChart() {
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const maxVal = Math.max(5, ...stepHistory);
+      const barWidth = (w / stepHistory.length) * 0.65;
+      const gap = w / stepHistory.length;
+
+      stepHistory.forEach((val, i) => {
+        const barHeight = (val / maxVal) * (h - 24);
+        const x = i * gap + (gap - barWidth) / 2;
+        const y = h - barHeight - 10;
+        ctx.fillStyle = "#10b981";
+        ctx.fillRect(x, y, barWidth, barHeight);
+      });
+    }
+
+    async function setSwitch(mode) {
+      document.querySelectorAll(".btn-group button").forEach((b) => {
+        if (["btnAuto", "btnOn", "btnOff"].includes(b.id)) b.classList.remove("active");
+      });
+      if (mode === "auto") document.getElementById("btnAuto").classList.add("active");
+      if (mode === "on") document.getElementById("btnOn").classList.add("active");
+      if (mode === "off") document.getElementById("btnOff").classList.add("active");
+      try {
+        await fetch(`/mode?state=${mode}`);
+      } catch (_) {}
+    }
+
+    async function resetSteps() {
+      try {
+        await fetch("/reset", { method: "POST" });
+      } catch (_) {}
+    }
+
+    async function pollTelemetry() {
+      try {
+        const res = await fetch("/data");
+        const data = await res.json();
+
+        const steps = Number(data.steps || 0);
+        const recent = Number(data.recentSteps || 0);
+        const motion = Boolean(data.motion);
+
+        // In Auto switch mode, motion turns the light ON automatically
+        const lightIsOn = Boolean(data.light);
+
+        document.getElementById("stepsCount").textContent = steps;
+        document.getElementById("motionText").textContent =
+          motion ? "Motion detected -> Light ON" : "No motion detected";
+
+        const dot = document.getElementById("lightDot");
+        const label = document.getElementById("lightState");
+        if (lightIsOn) {
+          dot.classList.add("active");
+          label.textContent = "ON";
+        } else {
+          dot.classList.remove("active");
+          label.textContent = "OFF";
+        }
+
+        document.getElementById("connStatus").textContent = "LIVE";
+        stepHistory.push(recent);
+        stepHistory.shift();
+        renderChart();
+      } catch (_) {
+        document.getElementById("connStatus").textContent = "OFFLINE";
+      }
+    }
+
+    renderChart();
+    setInterval(pollTelemetry, 500);
+  </script>
+</body>
+</html>
